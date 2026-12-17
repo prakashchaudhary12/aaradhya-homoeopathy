@@ -44,18 +44,21 @@ async function createDoctorAccount(){
  const message=document.getElementById('signupMsg');
  const doctorCode=document.getElementById('signupDoctor').value;
  const name=document.getElementById('signupName').value.trim();
- let phone=cleanPhone(document.getElementById('signupMobile').value);
- const loginPhone=cleanPhone(document.getElementById('mobile').value);
- if(phone.replace(/\D/g,'').length!==10 && loginPhone.replace(/\D/g,'').length===10){
-  phone=loginPhone;
-  document.getElementById('signupMobile').value=loginPhone.replace(/^\+91/,'');
+ const enteredDigits=String(document.getElementById('signupMobile').value||'').replace(/\D/g,'');
+ const loginDigits=String(document.getElementById('mobile').value||'').replace(/\D/g,'');
+ let phoneDigits=enteredDigits.length===10?enteredDigits:
+  (enteredDigits.length===12&&enteredDigits.startsWith('91')?enteredDigits.slice(2):'');
+ if(phoneDigits.length!==10 && loginDigits.length===10){
+  phoneDigits=loginDigits;
+  document.getElementById('signupMobile').value=loginDigits;
  }
+ const phone=phoneDigits.length===10?'+91'+phoneDigits:'';
  const password=document.getElementById('signupPassword').value;
  const password2=document.getElementById('signupPassword2').value;
  message.style.display='block';
  message.textContent='';
  if(!name)return message.textContent='Please enter the doctor name.';
- if(phone.replace(/\D/g,'').length!==10){
+ if(phoneDigits.length!==10){
   document.getElementById('signupMobile').focus();
   return message.textContent='Enter the 10-digit mobile number registered for this doctor.';
  }

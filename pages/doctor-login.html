@@ -5,129 +5,47 @@
 <header class="topbar"><a class="brand" href="../index.html"><span class="brand-mark">✚</span><div><strong>Aaradhya's Homoeopathy</strong><small>Doctor portal</small></div></a><a class="btn btn-outline" href="../index.html">Back to website</a></header>
 <main class="login-wrap"><div class="login-card">
 <span class="eyebrow">DOCTOR PORTAL</span><h1>Doctor Login</h1>
-<p style="color:var(--muted)">Use the registered mobile number and password provided for your doctor account. For testing, the existing Admin email and password can open Doctor Test Mode.</p>
-<div class="form-group"><label>Mobile number or Admin email (test)</label><input id="mobile" name="login_mobile" type="text" inputmode="email" autocomplete="username" placeholder="98765 43210 or admin@example.com"></div>
-<div class="form-group" id="testDoctorWrap" style="display:none"><label>Doctor to test</label><select id="testDoctor"><option value="reshma">Dr. Reshma Singh</option><option value="op">Dr. O.P. Singh</option></select></div>
-<div class="form-group"><label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Enter password"></div>
+<p style="color:var(--muted)">Log in using the mobile number registered with the clinic and your password.</p>
+<div class="form-group"><label for="mobile">Registered mobile number</label><input id="mobile" name="login_mobile" type="tel" inputmode="numeric" autocomplete="username" maxlength="10" placeholder="98765 43210"></div>
+<div class="form-group"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Enter password"></div>
 <button id="loginBtn" class="btn btn-primary full" onclick="login()">Login to Doctor Dashboard</button><div id="msg" class="notice" style="display:none;margin-top:14px"></div><p class="center"><a href="forgot-password.html?role=doctor">Forgot Password?</a></p>
-</div>
-
-<div class="login-card" style="margin-top:18px">
-
-<span class="eyebrow">NEW DOCTOR</span>
-<h2 style="font-size:26px;margin:6px 0 8px">Create Doctor Account</h2>
-<p style="color:var(--muted)">Use the mobile number already registered by the clinic for the selected doctor. This creates the password login for that doctor.</p>
-<div class="form-group">
-<label>Doctor</label>
-<select id="signupDoctor">
-<option value="reshma">Dr. Reshma Singh</option>
-<option value="op">Dr. O.P. Singh</option>
-</select>
-</div>
-<div class="form-group"><label>Full name</label><input id="signupName" type="text" autocomplete="name" placeholder="Doctor full name"></div>
-<div class="form-group"><label>Registered mobile number</label><input id="signupMobile" name="doctor_mobile" type="tel" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="98765 43210"></div>
-<div class="form-group"><label>Create password</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Minimum 8 characters"></div>
-<div class="form-group"><label>Confirm password</label><input id="signupPassword2" type="password" autocomplete="new-password" minlength="8" placeholder="Re-enter password"></div>
-<button id="signupBtn" type="button" class="btn btn-dark full" onclick="createDoctorAccount()">Create Doctor Account</button>
-<div id="signupMsg" class="notice" style="display:none;margin-top:14px"></div>
-</div>
-</main>
+</div></main>
 <script src="../js/config.js"></script>
 <script>
-function cleanPhone(v){
- const digits=String(v||'').replace(/\D/g,'');
+function cleanPhone(value){
+ const digits=String(value||'').replace(/\\D/g,'');
  if(digits.length===10)return '+91'+digits;
  if(digits.length===12&&digits.startsWith('91'))return '+'+digits;
- return String(v||'').trim();
+ return '';
 }
-async function createDoctorAccount(){
- const message=document.getElementById('signupMsg');
- const doctorCode=document.getElementById('signupDoctor').value;
- const name=document.getElementById('signupName').value.trim();
- const enteredDigits=String(document.getElementById('signupMobile').value||'').replace(/\D/g,'');
- const loginDigits=String(document.getElementById('mobile').value||'').replace(/\D/g,'');
- let phoneDigits=enteredDigits.length===10?enteredDigits:
-  (enteredDigits.length===12&&enteredDigits.startsWith('91')?enteredDigits.slice(2):'');
- if(phoneDigits.length!==10 && loginDigits.length===10){
-  phoneDigits=loginDigits;
-  document.getElementById('signupMobile').value=loginDigits;
- }
- const phone=phoneDigits.length===10?'+91'+phoneDigits:'';
- const password=document.getElementById('signupPassword').value;
- const password2=document.getElementById('signupPassword2').value;
- message.style.display='block';
- message.textContent='';
- if(!name)return message.textContent='Please enter the doctor name.';
- if(phoneDigits.length!==10){
-  document.getElementById('signupMobile').focus();
-  return message.textContent='Enter the 10-digit mobile number registered for this doctor.';
- }
- if(password.length<8)return message.textContent='Password must be at least 8 characters.';
- if(password!==password2)return message.textContent='Passwords do not match.';
- const btn=document.getElementById('signupBtn');
- btn.disabled=true;
- try{
-  const sb=await getSupabaseClient();
-  const signup=await sb.auth.signUp({
-   phone,
-   password,
-   options:{data:{full_name:name,role:'doctor',doctor_code:doctorCode}}
-  });
-  if(signup.error)throw signup.error;
-  if(!signup.data.user)throw new Error('Unable to create the doctor Auth account.');
-
-  if(!signup.data.session){
-   throw new Error('Supabase phone confirmation is enabled. Complete the OTP verification first, then log in and finish the doctor account setup.');
-  }
-
-  const claim=await sb.rpc('claim_doctor_account', {p_doctor_code:doctorCode});
-  if(claim.error)throw claim.error;
-  localStorage.setItem('doctorProfile',JSON.stringify(claim.data));
-  message.textContent='Doctor account created successfully. Opening Doctor Dashboard...';
-  location.href='doctor-dashboard.html';
- }catch(e){
-  message.textContent=e.message||'Unable to create the doctor account.';
- }finally{
-  btn.disabled=false;
- }
-}
-
-function syncTestDoctorField(){
- const value=document.getElementById('mobile').value.trim();
- document.getElementById('testDoctorWrap').style.display=value.includes('@')?'block':'none';
-}
-document.getElementById('mobile').addEventListener('input',syncTestDoctorField);
 
 async function login(){
- const identifier=document.getElementById('mobile').value.trim();
- const isAdminTest=identifier.includes('@');
- const phone=cleanPhone(identifier),password=document.getElementById('password').value;
+ const entered=document.getElementById('mobile').value.trim();
+ const phone=cleanPhone(entered);
+ const password=document.getElementById('password').value;
  const msg=document.getElementById('msg');
- if(msg) msg.style.display='block';
- if(!isAdminTest && phone.replace(/\D/g,'').length<10)return msg.textContent='Please enter a valid 10-digit mobile number.';
- if(isAdminTest && !document.getElementById('testDoctor').value)return msg.textContent='Select a doctor for test mode.';
+ msg.style.display='block';
+ msg.textContent='';
+
+ if(!phone)return msg.textContent='Please enter a valid 10-digit mobile number.';
  if(!password)return msg.textContent='Please enter your password.';
- document.getElementById('loginBtn').disabled=true;
+
+ const button=document.getElementById('loginBtn');
+ button.disabled=true;
  try{
   const sb=await getSupabaseClient();
-  const result=isAdminTest
-   ? await sb.auth.signInWithPassword({email:identifier,password})
-   : await sb.auth.signInWithPassword({phone,password});
+  const result=await sb.auth.signInWithPassword({phone,password});
   if(result.error)throw result.error;
 
-  if(isAdminTest){
-    const test=await sb.rpc('set_admin_test_portal',{p_portal_role:'doctor',p_doctor_code:document.getElementById('testDoctor').value});
-    if(test.error)throw test.error;
-    const doc=await sb.rpc('get_my_doctor');
-    if(doc.error)throw doc.error;
-    localStorage.setItem('doctorProfile',JSON.stringify(doc.data));
-  }else{
-    const claim=await sb.rpc('claim_doctor_account_by_phone');
-    if(claim.error)throw claim.error;
-    localStorage.setItem('doctorProfile',JSON.stringify(claim.data));
-  }
+  const claim=await sb.rpc('claim_doctor_account_by_phone');
+  if(claim.error)throw claim.error;
+
+  localStorage.setItem('doctorProfile',JSON.stringify(claim.data));
   location.href='doctor-dashboard.html';
- }catch(e){msg.textContent=e.message||'Unable to sign in.';}
- finally{document.getElementById('loginBtn').disabled=false;}
+ }catch(error){
+  msg.textContent=error.message||'Unable to sign in. Please check your mobile number and password.';
+ }finally{
+  button.disabled=false;
+ }
 }
 </script></body></html>
